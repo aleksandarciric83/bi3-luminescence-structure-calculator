@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.1.0 (2026-12-01)
+
+- Tab 4: choose which doping sites and which energy levels the diagrams show (A band, C band, MMCT state, IVCT pair, measured excitation, measured emission). The choice applies to both diagrams, their PNG / SVG / PDF files, the diagram data CSV and the figures and diagram data in the ZIP, whose report records it. The calculation and the result tables are unchanged.
+
 ## 2.0.0 (2026-11-01)
 
 Version 2: the 1.2.0 program (live citation, 600 dpi PNG, typeset formulas, full equations) now also runs on Linux and macOS. The calculation is unchanged; the engine file is identical to 1.2.0.

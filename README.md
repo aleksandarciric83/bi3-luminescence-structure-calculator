@@ -1,16 +1,16 @@
-# Bi3+ Luminescence-Structure Calculator (version 2.0.0)
+# Bi3+ Luminescence-Structure Calculator (version 2.1.0)
 
 A program that calculates the optical properties of Bi3+ in inorganic solids directly from the crystal structure: nephelauxetic functions, the A- and C-band energies, metal-to-metal and intervalence charge-transfer energies, and the emission-origin criterion.
 
-Input is a CIF file, a Materials Project style JSON file, or one of the built-in benchmarks (11 compounds with 13 sites with published values, plus CaYAlO4 in two structure models). Output is a set of tables, two diagrams (PNG at 600 dpi, SVG, PDF) and a short report. The reference to cite is loaded live from https://omasgroup.org/citation2.json each time it is shown.
+Input is a CIF file, a Materials Project style JSON file, or one of the built-in benchmarks (11 compounds with 13 sites with published values, plus CaYAlO4 in two structure models). Output is a set of tables, two diagrams (PNG at 600 dpi, SVG, PDF; you choose which sites and energy levels they show) and a short report. The reference to cite is loaded live from https://omasgroup.org/citation2.json each time it is shown.
 
 ## Start
 
-Windows (recommended): unzip `Bi3_Calculator_v2.0.0_windows.zip` and double-click **Bi3_Calculator.exe** in the folder `Bi3_Calculator`. Everything is inside the folder (Python, all libraries, the web components); nothing has to be installed or downloaded, and no internet is needed except to show the citation. Keep the whole folder together.
+Windows (recommended): unzip `Bi3_Calculator_v2.1.0_windows.zip` and double-click **Bi3_Calculator.exe** in the folder `Bi3_Calculator`. Everything is inside the folder (Python, all libraries, the web components); nothing has to be installed or downloaded, and no internet is needed except to show the citation. Keep the whole folder together.
 
 Windows, from the source files (developers): double-click **Start_Calculator.bat**. The first start installs what is needed (internet required, 2 to 5 minutes, once). If Python is missing, the file offers to install it. Keep the folder path short (for example `C:\Bi3`); very long paths make Windows fail to load libraries.
 
-macOS and Linux (programs): download `Bi3_Calculator_v2.0.0_macos.zip` or `Bi3_Calculator_v2.0.0_linux.zip` from the Releases page, unzip, and start `Bi3_Calculator.app` (macOS; first time right-click, Open; own window) or `./Bi3_Calculator` (Linux; opens in the default web browser, stop with Ctrl+C).
+macOS and Linux (programs): download `Bi3_Calculator_v2.1.0_macos.zip` or `Bi3_Calculator_v2.1.0_linux.zip` from the Releases page, unzip, and start `Bi3_Calculator.app` (macOS; first time right-click, Open; own window) or `./Bi3_Calculator` (Linux; opens in the default web browser, stop with Ctrl+C).
 
 macOS and Linux (from the source files): `./start_calculator.sh` (macOS also: double-click `Start_Calculator.command`). Needs Python 3.9 or newer; the first start installs four libraries (internet, 2 to 5 minutes, once). Tested from scratch on Ubuntu with Python 3.14 (also when the `venv` module is missing); not yet run on a Mac.
 
@@ -35,7 +35,7 @@ Python 3.9 or newer is required. The libraries are streamlit, numpy, pandas and 
 | bi3_desktop.py, build_exe.bat | the same program in its own window; build of the .exe |
 | HELP.md | the help text shown in the program |
 | examples/ | CaYAlO4 as CIF and as JSON |
-| tests/ | 83 automatic tests (`python -m pytest tests`) |
+| tests/ | 87 automatic tests (`python -m pytest tests`) |
 | make_screenshots.py | takes screenshots of every tab (needs `pip install playwright`) |
 
 ## Changes from version 1.0

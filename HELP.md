@@ -4,7 +4,7 @@
 
 If your Windows is old and lacks the Microsoft Edge WebView2 component, the program opens the calculator in your web browser instead and shows a small window with a *Stop* button.
 
-**macOS and Linux.** Download the program for your system (`Bi3_Calculator_v2.0.0_macos.zip` or `Bi3_Calculator_v2.0.0_linux.zip` from the GitHub release page), unzip it and start `Bi3_Calculator.app` (macOS: the first time right-click, then *Open*) or the file `Bi3_Calculator` (Linux: in a terminal, `./Bi3_Calculator`). On macOS the calculator opens in its own window; on Linux it opens in your default web browser, and you stop it with Ctrl+C in the terminal.
+**macOS and Linux.** Download the program for your system (`Bi3_Calculator_v2.1.0_macos.zip` or `Bi3_Calculator_v2.1.0_linux.zip` from the GitHub release page), unzip it and start `Bi3_Calculator.app` (macOS: the first time right-click, then *Open*) or the file `Bi3_Calculator` (Linux: in a terminal, `./Bi3_Calculator`). On macOS the calculator opens in its own window; on Linux it opens in your default web browser, and you stop it with Ctrl+C in the terminal.
 
 The source version (for developers) starts with `Start_Calculator.bat` (Windows), `Start_Calculator.command` (macOS, double-click) or `./start_calculator.sh` (macOS and Linux). It installs four Python libraries on the first start and needs internet for that one time; on Linux it needs Python 3.9 or newer (if the `venv` module is missing, the script fetches pip itself).
 
@@ -19,7 +19,7 @@ The source version (for developers) starts with `Start_Calculator.bat` (Windows)
 1. *Optical transitions*: for every viable site, the nephelauxetic functions $h_e(\mathrm{M})$ and $h_e(\mathrm{Bi}^{3+})$, the A-band energy $E_A$ and C-band energy $E_C$, the charge-transfer energies $E_\mathrm{MMCT}$ and $E_\mathrm{IVCT}$, and the criterion $\Delta E(\mathrm{Bi}^{3+})$. $\Delta E$ below 1.39 eV points to A-band emission, above 1.41 eV to charge-transfer emission. The formulas are printed above the table.
 2. *Matrices I and II*: coordination numbers, decomposition coefficients and bond valence sums.
 3. *Dielectric and nephelauxetic*: the step-by-step sub-shell table, with all formulas printed above it.
-4. *Energy diagrams and export*: the two diagrams and all downloads.
+4. *Energy diagrams and export*: the two diagrams and all downloads. Above the diagrams you choose which doping sites and which energy levels are drawn (A band, C band, MMCT state, IVCT pair, measured excitation and emission; the ground state is always drawn). The choice applies to both diagrams, their files, the diagram data and the figures in the ZIP; the report in the ZIP records it. It changes no calculated number, and the tables stay complete. Of the levels, only the measured excitation appears in the second diagram ($E_A$ against $h_e$).
 5. *Benchmark suite*: all built-in compounds, calculated against the published values.
 
 **5. Export.** Under each diagram: PNG (600 dpi), SVG and PDF. Below them: one ZIP with both diagrams in all three formats, the tables as CSV, the numbers behind the diagrams and a short report that records the program version, the inputs and how to cite.

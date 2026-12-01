@@ -31,8 +31,21 @@ ST_C = r"$^{1}\mathrm{P}_{1}$"
 ST_G = r"$^{1}\mathrm{S}_{0}$"
 
 
-def _viable(summary_df):
-    return summary_df[summary_df["Viable Bi3+ Site"]].reset_index(drop=True)
+# What can be switched on and off in the diagrams (the ground state is always drawn)
+LEVELS = ("A", "C", "MMCT", "IVCT", "EXC", "EM")  # EXC / EM: measured excitation / emission maximum
+LEVEL_COLUMNS = {"A": COL_EA, "C": COL_EC, "MMCT": COL_MMCT, "IVCT": COL_IVCT}
+
+
+def _levels(levels):
+    return set(LEVELS) if levels is None else set(levels)
+
+
+def _viable(summary_df, sites=None):
+    """The viable sites, optionally only those whose 'Doping Site' label is in `sites` (None = all)."""
+    v = summary_df[summary_df["Viable Bi3+ Site"]]
+    if sites is not None:
+        v = v[v["Doping Site"].isin(list(sites))]
+    return v.reset_index(drop=True)
 
 
 def _spread(ys, gap):
@@ -51,9 +64,10 @@ def _clean(v):
     return None if (v is None or (isinstance(v, float) and np.isnan(v)) or pd.isna(v)) else float(v)
 
 
-def diagram_table(summary_df, exp_ex_nm=None, exp_em_nm=None):
-    """The numbers behind both diagrams, one row per viable site."""
-    v = _viable(summary_df)
+def diagram_table(summary_df, exp_ex_nm=None, exp_em_nm=None, levels=None, sites=None):
+    """The numbers behind both diagrams, one row per chosen viable site and one column per chosen level."""
+    v = _viable(summary_df, sites)
+    shown = _levels(levels)
     t = pd.DataFrame({
         "Site": v["Doping Site"],
         "he(Bi3+)": v[COL_HE_BI],
@@ -64,24 +78,31 @@ def diagram_table(summary_df, exp_ex_nm=None, exp_em_nm=None):
     })
     t["Exp. excitation maximum (eV)"] = HC_EV_NM / exp_ex_nm if exp_ex_nm else np.nan
     t["Exp. emission maximum (eV)"] = HC_EV_NM / exp_em_nm if exp_em_nm else np.nan
-    return t
+    names = {"A": "E_A (eV)", "C": "E_C (eV)", "MMCT": "E_MMCT (eV)", "IVCT": "E_IVCT pair (eV)",
+             "EXC": "Exp. excitation maximum (eV)", "EM": "Exp. emission maximum (eV)"}
+    return t.drop(columns=[names[k] for k in LEVELS if k not in shown])
 
 
-def make_energy_diagram(summary_df, formula, exp_ex_nm=None, exp_em_nm=None):
-    """Energy-level diagram of Bi3+ above the 1S0 ground state, one column per viable site."""
-    v = _viable(summary_df)
+def make_energy_diagram(summary_df, formula, exp_ex_nm=None, exp_em_nm=None, levels=None, sites=None):
+    """Energy-level diagram of Bi3+ above the 1S0 ground state, one column per viable site.
+
+    `levels` (a subset of LEVELS) and `sites` (doping-site labels) limit what is drawn; None means all.
+    """
+    v = _viable(summary_df, sites)
+    shown = _levels(levels)
     n = max(len(v), 1)
     use_exp = bool(exp_ex_nm and exp_em_nm)
     e_ex = HC_EV_NM / exp_ex_nm if use_exp else None
     e_em = HC_EV_NM / exp_em_nm if use_exp else None
+    show_exc, show_em = use_exp and "EXC" in shown, use_exp and "EM" in shown
 
     top = 8.0
     for _, r in v.iterrows():
-        for c in (COL_EA, COL_EC, COL_MMCT, COL_IVCT):
+        for c in [LEVEL_COLUMNS[k] for k in LEVEL_COLUMNS if k in shown]:
             val = _clean(r[c])
             if val is not None:
                 top = max(top, val + 0.9)
-    if use_exp:
+    if show_exc:
         top = max(top, e_ex + 0.9)
 
     fig = Figure(figsize=(2.55 * n + 3.3, 5.2), dpi=130, layout="constrained")
@@ -91,8 +112,7 @@ def make_energy_diagram(summary_df, formula, exp_ex_nm=None, exp_em_nm=None):
 
     for i, r in v.iterrows():
         x0 = float(i)
-        ea, ec = _clean(r[COL_EA]), _clean(r[COL_EC])
-        ect, eiv = _clean(r[COL_MMCT]), _clean(r[COL_IVCT])
+        ea, ec, ect, eiv = [_clean(r[LEVEL_COLUMNS[k]]) if k in shown else None for k in ("A", "C", "MMCT", "IVCT")]
         ax.hlines(0.0, x0 - hw, x0 + hw, colors="black", linewidth=2.4, zorder=3)
         items = []  # (y, text, colour, bold)
         if ea is not None:
@@ -107,8 +127,9 @@ def make_energy_diagram(summary_df, formula, exp_ex_nm=None, exp_em_nm=None):
         if eiv is not None:
             ax.hlines(eiv, x0 - hw, x0 + hw, colors=C_IVCT, linewidth=2.0, linestyles=":", zorder=3)
             items.append((eiv, "IVCT  %.2f eV" % eiv, C_IVCT, False))
-        if use_exp:
+        if show_exc:
             ax.plot([x0], [e_ex], marker="s", color="black", markersize=6, linestyle="none", zorder=4)
+        if show_em:
             ax.hlines(e_em, x0 - hw * 0.8, x0 + hw * 0.8, colors=C_EXP, linewidth=2.0, linestyles="--", zorder=3)
         if items:
             ys = [it[0] for it in items]
@@ -130,25 +151,31 @@ def make_energy_diagram(summary_df, formula, exp_ex_nm=None, exp_em_nm=None):
         ax.spines[s].set_visible(False)
 
     from matplotlib.lines import Line2D
-    handles = [
-        Line2D([], [], color="black", lw=2.4, label="Ground state %s" % ST_G),
-        Line2D([], [], color=C_A, lw=2.6, label="A band %s" % ST_A),
-        Line2D([], [], color=C_C, lw=2.2, label="C band %s" % ST_C),
-        Line2D([], [], color=C_MMCT, lw=2.2, ls="--", label="MMCT state"),
-        Line2D([], [], color=C_IVCT, lw=2.0, ls=":", label="Bi$^{3+}$-Bi$^{3+}$ IVCT pair"),
-    ]
+    level_handles = {
+        "A": Line2D([], [], color=C_A, lw=2.6, label="A band %s" % ST_A),
+        "C": Line2D([], [], color=C_C, lw=2.2, label="C band %s" % ST_C),
+        "MMCT": Line2D([], [], color=C_MMCT, lw=2.2, ls="--", label="MMCT state"),
+        "IVCT": Line2D([], [], color=C_IVCT, lw=2.0, ls=":", label="Bi$^{3+}$-Bi$^{3+}$ IVCT pair"),
+    }
     if use_exp:
-        handles += [
-            Line2D([], [], color="black", marker="s", ls="none", markersize=6, label="Experiment: excitation maximum"),
-            Line2D([], [], color=C_EXP, lw=2.0, ls="--", label="Experiment: emission maximum"),
-        ]
+        level_handles["EXC"] = Line2D([], [], color="black", marker="s", ls="none", markersize=6,
+                                      label="Experiment: excitation maximum")
+        level_handles["EM"] = Line2D([], [], color=C_EXP, lw=2.0, ls="--", label="Experiment: emission maximum")
+    handles = [Line2D([], [], color="black", lw=2.4, label="Ground state %s" % ST_G)]
+    handles += [level_handles[k] for k in LEVELS if k in shown and k in level_handles]
     fig.legend(handles=handles, loc="outside right upper", frameon=False, fontsize=8.5)
     return fig
 
 
-def make_power_law_plot(summary_df, exp_ex_nm=None):
-    """E_A against he(Bi3+): the universal power-law curve with the sites."""
-    v = _viable(summary_df)
+def make_power_law_plot(summary_df, exp_ex_nm=None, levels=None, sites=None):
+    """E_A against he(Bi3+): the universal power-law curve with the sites.
+
+    Of `levels` only "EXC" (the measured excitation maximum) applies here; a site keeps its colour
+    when other sites are hidden.
+    """
+    every = list(_viable(summary_df)["Doping Site"])
+    v = _viable(summary_df, sites)
+    show_exc = bool(exp_ex_nm) and "EXC" in _levels(levels)
     fig = Figure(figsize=(7.4, 5.2), dpi=130, layout="constrained")
     ax = fig.subplots()
     he = np.linspace(0.01, 2.45, 300)
@@ -158,9 +185,9 @@ def make_power_law_plot(summary_df, exp_ex_nm=None):
     palette = ["#E69F00", "#009E73", "#CC79A7", "#56B4E9", "#D55E00", "#F0E442", "#000000"]
     for i, r in v.iterrows():
         x, y = float(r[COL_HE_BI]), float(r[COL_EA])
-        ax.scatter([x], [y], s=70, zorder=5, color=palette[i % len(palette)], edgecolor="black", linewidth=0.6,
+        ax.scatter([x], [y], s=70, zorder=5, color=palette[every.index(r["Doping Site"]) % len(palette)], edgecolor="black", linewidth=0.6,
                    label=r"%s: $h_e$ = %.2f, $E_A$ = %.2f eV" % (r["Doping Site"], x, y))
-        if exp_ex_nm:
+        if show_exc:
             ax.scatter([x], [HC_EV_NM / exp_ex_nm], marker="x", s=60, color=C_EXP, zorder=6, linewidth=1.8,
                        label="Experiment: excitation maximum" if i == 0 else None)
     ax.set_xlabel(r"Nephelauxetic function $h_e$(Bi$^{3+}$)", fontsize=10)

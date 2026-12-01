@@ -58,11 +58,24 @@ def safe_name(text):
     return re.sub(r"[^A-Za-z0-9._-]+", "_", str(text)).strip("_") or "structure"
 
 
-def figure_files(summary_pub, formula, exp_ex_nm, exp_em_nm):
+def selection_text(summary_pub, levels=None, sites=None):
+    """One line for the report that says which sites and levels the diagrams show."""
+    if levels is None and sites is None:
+        return "all viable sites, all levels"
+    names = {"A": "A band", "C": "C band", "MMCT": "MMCT state", "IVCT": "IVCT pair",
+             "EXC": "measured excitation maximum", "EM": "measured emission maximum"}
+    every = list(summary_pub[summary_pub["Viable Bi3+ Site"]]["Doping Site"])
+    chosen = every if sites is None else [s for s in every if s in sites]
+    shown = [names[k] for k in plots.LEVELS if levels is None or k in levels]
+    return "sites %s (%d of %d); ground state%s" % (", ".join(chosen) or "none", len(chosen), len(every),
+                                                    "".join(", " + n for n in shown))
+
+
+def figure_files(summary_pub, formula, exp_ex_nm, exp_em_nm, levels=None, sites=None):
     """PNG (600 dpi), SVG and PDF of both diagrams, from the same functions that draw them on screen."""
     figs = (
-        ("energy_levels", plots.make_energy_diagram(summary_pub, formula, exp_ex_nm, exp_em_nm)),
-        ("EA_vs_he", plots.make_power_law_plot(summary_pub, exp_ex_nm)),
+        ("energy_levels", plots.make_energy_diagram(summary_pub, formula, exp_ex_nm, exp_em_nm, levels, sites)),
+        ("EA_vs_he", plots.make_power_law_plot(summary_pub, exp_ex_nm, levels, sites)),
     )
     out = {}
     for stem, fig in figs:
@@ -71,7 +84,8 @@ def figure_files(summary_pub, formula, exp_ex_nm, exp_em_nm):
     return out
 
 
-def build_report(formula, space_group, cell_text, note, exp_ex_nm, exp_em_nm, version, ct_notes="", citation=""):
+def build_report(formula, space_group, cell_text, note, exp_ex_nm, exp_em_nm, version, ct_notes="", citation="",
+                 selection="all viable sites, all levels"):
     base = safe_name(formula)
     citation = citation or fmt.citation_for_report()
     if exp_ex_nm and exp_em_nm:
@@ -90,13 +104,14 @@ def build_report(formula, space_group, cell_text, note, exp_ex_nm, exp_em_nm, ve
         "Experimental    : %s (maximum of the A-band excitation and of the emission)" % exp_text,
         "Site rule       : %s" % VIABLE_RULE,
         "CT parameters   : %s" % (ct_notes or "all sites use the tabulated charge-transfer parameters of their CN"),
+        "Diagrams show   : %s" % selection,
         "",
         "Files",
         "-----",
         "%s_optical_summary.csv    optical transitions of all cation sites" % base,
         "%s_matrix_I_BVS.csv       coordination, K coefficients, bond valence sums" % base,
         "%s_subshells_he.csv       sub-shell dielectric and nephelauxetic table" % base,
-        "%s_diagram_data.csv       numbers plotted in the two diagrams (viable sites)" % base,
+        "%s_diagram_data.csv       numbers of the sites and levels chosen for the diagrams" % base,
         "%s_energy_levels.*        energy-level diagram (png 600 dpi, svg, pdf)" % base,
         "%s_EA_vs_he.*             E_A against h_e (png 600 dpi, svg, pdf)" % base,
         "",
@@ -109,20 +124,24 @@ def build_report(formula, space_group, cell_text, note, exp_ex_nm, exp_em_nm, ve
 
 
 def build_zip(summary_pub, matrix_I_df, subshells_df, formula, space_group, cell_text, note,
-              exp_ex_nm, exp_em_nm, version, citation=""):
-    """One ZIP with the report, four CSV tables and the six figure files."""
+              exp_ex_nm, exp_em_nm, version, citation="", levels=None, sites=None):
+    """One ZIP with the report, four CSV tables and the six figure files.
+
+    `levels` and `sites` limit the figures and the diagram data; the three result tables stay complete.
+    """
     base = safe_name(formula)
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
         notes = "; ".join("%s: %s" % (r["Doping Site"], r["CT parameters"]) for _, r in summary_pub.iterrows()
                           if "CT parameters" in summary_pub and r["CT parameters"])
         z.writestr("%s_report.txt" % base,
-                   build_report(formula, space_group, cell_text, note, exp_ex_nm, exp_em_nm, version, notes, citation))
+                   build_report(formula, space_group, cell_text, note, exp_ex_nm, exp_em_nm, version, notes, citation,
+                                selection_text(summary_pub, levels, sites)))
         z.writestr("%s_optical_summary.csv" % base, fmt.plain_columns(summary_pub).to_csv(index=False))
         z.writestr("%s_matrix_I_BVS.csv" % base, fmt.plain_columns(matrix_I_df).to_csv(index=False))
         z.writestr("%s_subshells_he.csv" % base, fmt.plain_columns(subshells_df).to_csv(index=False))
         z.writestr("%s_diagram_data.csv" % base,
-                   plots.diagram_table(summary_pub, exp_ex_nm, exp_em_nm).to_csv(index=False))
-        for name, data in figure_files(summary_pub, formula, exp_ex_nm, exp_em_nm).items():
+                   plots.diagram_table(summary_pub, exp_ex_nm, exp_em_nm, levels, sites).to_csv(index=False))
+        for name, data in figure_files(summary_pub, formula, exp_ex_nm, exp_em_nm, levels, sites).items():
             z.writestr("%s_%s" % (base, name), data)
     return buf.getvalue()

@@ -27,7 +27,7 @@ import bi3_format as fmt
 import bi3_plots as plots
 import bi3_validate as validate
 
-__version__ = "2.0.0"
+__version__ = "2.1.0"
 HERE = Path(__file__).resolve().parent
 VIABLE_RULE = export.VIABLE_RULE
 
@@ -93,17 +93,45 @@ def benchmark_suite_table():
 
 
 @st.cache_data(show_spinner=False)
-def figure_files(summary_pub, formula, exp_ex_nm, exp_em_nm):
+def figure_files(summary_pub, formula, exp_ex_nm, exp_em_nm, levels, sites):
     """PNG (600 dpi), SVG and PDF of both diagrams (cached)."""
-    return export.figure_files(summary_pub, formula, exp_ex_nm, exp_em_nm)
+    return export.figure_files(summary_pub, formula, exp_ex_nm, exp_em_nm, levels, sites)
 
 
 @st.cache_data(show_spinner=False)
 def export_package(summary_pub, matrix_I_df, subshells_df, formula, space_group, cell_text,
-                   note, exp_ex_nm, exp_em_nm, citation):
+                   note, exp_ex_nm, exp_em_nm, citation, levels, sites):
     """ZIP with figures, tables, diagram data and a report (cached; `citation` is part of the cache key)."""
     return export.build_zip(summary_pub, matrix_I_df, subshells_df, formula, space_group, cell_text,
-                            note, exp_ex_nm, exp_em_nm, __version__, citation)
+                            note, exp_ex_nm, exp_em_nm, __version__, citation, levels, sites)
+
+
+LEVEL_LABELS = {
+    "A": "A band ($^3P_1$)",
+    "C": "C band ($^1P_1$)",
+    "MMCT": "MMCT state",
+    "IVCT": "Bi³⁺–Bi³⁺ IVCT pair",
+    "EXC": "Measured excitation",
+    "EM": "Measured emission",
+}
+
+
+def _diagram_selection(summary_pub, has_exp):
+    """Controls that choose the sites and energy levels of the diagrams. Returns (levels, sites) as tuples."""
+    st.markdown("**Choose what the diagrams show**")
+    labels = list(summary_pub[summary_pub["Viable Bi3+ Site"]]["Doping Site"])
+    # the key holds the site labels, so that a new structure starts with all of its sites selected
+    sites = st.multiselect("Doping sites", labels, default=labels, key="show_sites_" + "|".join(labels)) if labels else []
+    st.markdown("Energy levels (the $^1S_0$ ground state is always drawn):")
+    levels = []
+    for col, key in zip(st.columns(len(plots.LEVELS)), plots.LEVELS):
+        measured = key in ("EXC", "EM")
+        on = col.checkbox(LEVEL_LABELS[key], value=True, key="show_level_" + key, disabled=measured and not has_exp)
+        if on:
+            levels.append(key)
+    st.caption("The choice applies to both diagrams, their PNG / SVG / PDF files, the diagram data and the figures in the "
+               "ZIP. It does not change any calculated number; the tables of tabs 1 to 3 and their CSV files stay complete.")
+    return tuple(levels), tuple(sites)
 
 
 def _fig_downloads(files, stem, key):
@@ -363,28 +391,34 @@ if active_crystal is not None:
             "The experimental excitation and emission maxima apply to the compound as a whole and are drawn at every "
             "site for comparison. They are not assigned to a particular site."
         )
-        fig1 = plots.make_energy_diagram(summary_pub, active_crystal.formula, exp_ex_nm, exp_em_nm)
-        fig2 = plots.make_power_law_plot(summary_pub, exp_ex_nm)
-        files = figure_files(summary_pub, active_crystal.formula, exp_ex_nm, exp_em_nm)
+        levels, sites = _diagram_selection(summary_pub, bool(exp_ex_nm and exp_em_nm))
+        draw = bool(sites) or not summary_pub["Viable Bi3+ Site"].any()  # with viable sites, at least one is needed
+        if draw:
+            fig1 = plots.make_energy_diagram(summary_pub, active_crystal.formula, exp_ex_nm, exp_em_nm, levels, sites)
+            fig2 = plots.make_power_law_plot(summary_pub, exp_ex_nm, levels, sites)
+            files = figure_files(summary_pub, active_crystal.formula, exp_ex_nm, exp_em_nm, levels, sites)
 
-        col_plot1, col_plot2 = st.columns(2)
-        with col_plot1:
-            st.pyplot(fig1)
-            _fig_downloads(files, "energy_levels", "energy")
-        with col_plot2:
-            st.pyplot(fig2)
-            _fig_downloads(files, "EA_vs_he", "power")
+            col_plot1, col_plot2 = st.columns(2)
+            with col_plot1:
+                st.pyplot(fig1)
+                _fig_downloads(files, "energy_levels", "energy")
+            with col_plot2:
+                st.pyplot(fig2)
+                _fig_downloads(files, "EA_vs_he", "power")
+        else:
+            st.info("Select at least one doping site to draw the diagrams.")
 
         st.markdown("### 📥 Export")
         base = _safe_name(active_crystal.formula)
         cell_text = f"V = {active_crystal.V:.2f} A^3, Z = {active_crystal.Z}"
-        zip_bytes = export_package(
-            summary_pub, matrix_I_df, subshells_df, active_crystal.formula, active_crystal.space_group,
-            cell_text, active_crystal.reference_note, exp_ex_nm, exp_em_nm,
-            fmt.citation_text(_cit) if _cit is not None else fmt.citation_for_report())
-        st.download_button(
-            "Download everything (.zip): figures, tables, diagram data, report",
-            data=zip_bytes, file_name=f"{base}_Bi3_results.zip", mime="application/zip", key="dl_zip")
+        if draw:
+            zip_bytes = export_package(
+                summary_pub, matrix_I_df, subshells_df, active_crystal.formula, active_crystal.space_group,
+                cell_text, active_crystal.reference_note, exp_ex_nm, exp_em_nm,
+                fmt.citation_text(_cit) if _cit is not None else fmt.citation_for_report(), levels, sites)
+            st.download_button(
+                "Download everything (.zip): figures, tables, diagram data, report",
+                data=zip_bytes, file_name=f"{base}_Bi3_results.zip", mime="application/zip", key="dl_zip")
         c_dl1, c_dl2, c_dl3, c_dl4 = st.columns(4)
         c_dl1.download_button(
             "Optical Summary (.csv)",
@@ -406,7 +440,7 @@ if active_crystal is not None:
         )
         c_dl4.download_button(
             "Diagram data (.csv)",
-            data=plots.diagram_table(summary_pub, exp_ex_nm, exp_em_nm).to_csv(index=False).encode("utf-8"),
+            data=plots.diagram_table(summary_pub, exp_ex_nm, exp_em_nm, levels, sites).to_csv(index=False).encode("utf-8"),
             file_name=f"{base}_diagram_data.csv",
             mime="text/csv",
         )

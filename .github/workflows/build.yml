@@ -54,11 +54,11 @@ jobs:
           mkdir release
           cd dist
           if [ "${{ matrix.name }}" = "macos" ]; then
-            ditto -c -k --sequesterRsrc --keepParent Bi3_Calculator.app ../release/Bi3_Calculator_v2.0.0_macos.zip
+            ditto -c -k --sequesterRsrc --keepParent Bi3_Calculator.app ../release/Bi3_Calculator_v2.1.0_macos.zip
           elif [ "${{ matrix.name }}" = "windows" ]; then
-            7z a -tzip ../release/Bi3_Calculator_v2.0.0_windows.zip Bi3_Calculator
+            7z a -tzip ../release/Bi3_Calculator_v2.1.0_windows.zip Bi3_Calculator
           else
-            zip -qr ../release/Bi3_Calculator_v2.0.0_linux.zip Bi3_Calculator
+            zip -qr ../release/Bi3_Calculator_v2.1.0_linux.zip Bi3_Calculator
           fi
       - uses: actions/upload-artifact@v4
         with:

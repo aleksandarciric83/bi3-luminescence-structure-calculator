@@ -1,4 +1,4 @@
-"""Regression and robustness tests for the Bi3+ Luminescence-Structure Calculator v2.0.
+"""Regression and robustness tests for the Bi3+ Luminescence-Structure Calculator v2.1.
 
 Run:  python -m pytest tests          (needs: pip install pytest)
 """
@@ -181,7 +181,7 @@ def test_export_zip_is_complete(name):
     res = eng.run_boutinaud_2023_calculation(c, custom_exp_ex_nm=280.0, custom_exp_em_nm=398.0)
     sp = res["summary_df"].drop(columns=["Raw Site"])
     data = bi3_export.build_zip(sp, res["matrix_I_df"], res["subshells_df"], c.formula, c.space_group,
-                                "V = %.2f A^3, Z = %d" % (c.V, c.Z), c.reference_note, 280.0, 398.0, "2.0.0",
+                                "V = %.2f A^3, Z = %d" % (c.V, c.Z), c.reference_note, 280.0, 398.0, "2.1.0",
                                 "A. Author, Title, Journal 1, 1-2 (2026)")
     z = zipfile.ZipFile(io.BytesIO(data))
     base = bi3_export.safe_name(c.formula)
@@ -404,7 +404,7 @@ def test_zip_report_names_interpolated_cn11_parameters():
     sdf["CT parameters"] = sdf["CN"].map(bi3_export.ct_parameter_note)
     res = eng.run_boutinaud_2023_calculation(c)
     z = zipfile.ZipFile(io.BytesIO(bi3_export.build_zip(
-        sdf.drop(columns=["Raw Site"]), res["matrix_I_df"], res["subshells_df"], "CaF2", "Fm-3m", "V = 1", "", 280.0, 398.0, "2.0.0", "A. Author, Title")))
+        sdf.drop(columns=["Raw Site"]), res["matrix_I_df"], res["subshells_df"], "CaF2", "Fm-3m", "V = 1", "", 280.0, 398.0, "2.1.0", "A. Author, Title")))
     report = z.read([n for n in z.namelist() if n.endswith("_report.txt")][0]).decode("utf-8")
     assert "interpolated" in report
 
@@ -426,3 +426,67 @@ def test_start_files_for_every_system_exist_and_use_unix_line_endings():
         assert raw.startswith(b"#!/usr/bin/env bash") and b"\r" not in raw, name
     assert (ROOT / "Start_Calculator.bat").exists() and (ROOT / "build_app.py").exists()
     assert (ROOT / "bi3_icon.icns").exists()
+
+
+# ---------------------------------------------------------------------------- choice of sites and levels
+def _y2o3():
+    c = STRUCTS["Y2O3 (ICSD-192862, S6 & C2 Sites, Boutinaud Table 5)"]
+    s = eng.run_boutinaud_2023_calculation(c, custom_exp_ex_nm=373.7, custom_exp_em_nm=410.0)
+    return c, s
+
+
+def _legend(fig):
+    return [t.get_text() for t in fig.legends[0].get_texts()]
+
+
+def test_diagrams_show_only_the_chosen_sites_and_levels():
+    c, res = _y2o3()
+    sp = res["summary_df"].drop(columns=["Raw Site"])
+    first = list(sp[sp["Viable Bi3+ Site"]]["Doping Site"])[0]
+    full = bi3_plots.make_energy_diagram(sp, c.formula, 373.7, 410.0)
+    some = bi3_plots.make_energy_diagram(sp, c.formula, 373.7, 410.0, levels=("A", "MMCT"), sites=(first,))
+    assert [t.get_text() for t in some.axes[0].get_xticklabels()] == [first]
+    texts = " ".join(t.get_text() for t in some.axes[0].texts)
+    assert "MMCT" in texts and "IVCT" not in texts and len(some.axes[0].texts) == 2
+    assert len(_legend(full)) == 7 and len(_legend(some)) == 3  # ground state + the chosen levels
+    assert _text_overlaps(some) == ([], False)
+    power = bi3_plots.make_power_law_plot(sp, 373.7, levels=("A",), sites=(first,))
+    assert not any("Experiment" in t for t in _legend(power)) and len(_legend(power)) == 3
+
+
+def test_no_choice_means_everything():
+    c, res = _y2o3()
+    sp = res["summary_df"].drop(columns=["Raw Site"])
+    every = tuple(sp[sp["Viable Bi3+ Site"]]["Doping Site"])
+    pd.testing.assert_frame_equal(bi3_plots.diagram_table(sp, 373.7, 410.0),
+                                  bi3_plots.diagram_table(sp, 373.7, 410.0, bi3_plots.LEVELS, every))
+
+
+def test_zip_follows_the_choice_but_keeps_complete_tables():
+    c, res = _y2o3()
+    sp = res["summary_df"].drop(columns=["Raw Site"])
+    first = list(sp[sp["Viable Bi3+ Site"]]["Doping Site"])[0]
+    z = zipfile.ZipFile(io.BytesIO(bi3_export.build_zip(
+        sp, res["matrix_I_df"], res["subshells_df"], c.formula, c.space_group, "V = 1", "", 373.7, 410.0, "2.1.0",
+        "A. Author", levels=("C",), sites=(first,))))
+    data = pd.read_csv(io.BytesIO(z.read("Y2O3_diagram_data.csv")))
+    assert list(data.columns) == ["Site", "he(Bi3+)", "E_C (eV)"] and list(data["Site"]) == [first]
+    assert len(pd.read_csv(io.BytesIO(z.read("Y2O3_optical_summary.csv")))) == len(sp)
+    report = z.read("Y2O3_report.txt").decode("utf-8")
+    assert "Diagrams show   : sites %s (1 of " % first in report and "ground state, C band" in report
+
+
+def test_app_has_site_and_level_controls(app_modules, fake_citation):
+    at = app_modules.from_file(str(ROOT / "bi3_app.py"), default_timeout=300).run()
+    keys = {"show_level_" + k for k in bi3_plots.LEVELS}
+    assert keys <= {c.key for c in at.checkbox} and len(at.multiselect) == 1
+    sites = list(at.multiselect[0].value)
+    assert len(sites) == 3
+    at.multiselect[0].set_value(sites[:1]).run()
+    at.checkbox(key="show_level_C").set_value(False).run()
+    assert not at.exception
+    at.multiselect[0].set_value([]).run()
+    assert not at.exception and any("at least one doping site" in i.value for i in at.info)
+    at.sidebar.radio[0].set_value("Built-In Benchmarks").run()        # another structure: all its sites again
+    at.sidebar.selectbox[0].set_value("Y2O3 (ICSD-192862, S6 & C2 Sites, Boutinaud Table 5)").run()
+    assert not at.exception and len(at.multiselect[0].value) == len(at.multiselect[0].options) > 0
