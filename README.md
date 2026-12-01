@@ -1,4 +1,4 @@
-# Bi3+ Luminescence-Structure Calculator (version 2.1.0)
+# Bi3+ Luminescence-Structure Calculator (version 2.1.1)
 
 A program that calculates the optical properties of Bi3+ in inorganic solids directly from the crystal structure: nephelauxetic functions, the A- and C-band energies, metal-to-metal and intervalence charge-transfer energies, and the emission-origin criterion.
 
@@ -6,11 +6,11 @@ Input is a CIF file, a Materials Project style JSON file, or one of the built-in
 
 ## Start
 
-Windows (recommended): unzip `Bi3_Calculator_v2.1.0_windows.zip` and double-click **Bi3_Calculator.exe** in the folder `Bi3_Calculator`. Everything is inside the folder (Python, all libraries, the web components); nothing has to be installed or downloaded, and no internet is needed except to show the citation. Keep the whole folder together.
+Windows (recommended): unzip `Bi3_Calculator_v2.1.1_windows.zip` and double-click **Bi3_Calculator.exe** in the folder `Bi3_Calculator`. Everything is inside the folder (Python, all libraries, the web components); nothing has to be installed or downloaded, and no internet is needed except to show the citation. Keep the whole folder together.
 
 Windows, from the source files (developers): double-click **Start_Calculator.bat**. The first start installs what is needed (internet required, 2 to 5 minutes, once). If Python is missing, the file offers to install it. Keep the folder path short (for example `C:\Bi3`); very long paths make Windows fail to load libraries.
 
-macOS and Linux (programs): download `Bi3_Calculator_v2.1.0_macos.zip` or `Bi3_Calculator_v2.1.0_linux.zip` from the Releases page, unzip, and start `Bi3_Calculator.app` (macOS; first time right-click, Open; own window) or `./Bi3_Calculator` (Linux; opens in the default web browser, stop with Ctrl+C).
+macOS and Linux (programs): download `Bi3_Calculator_v2.1.1_macos.zip` or `Bi3_Calculator_v2.1.1_linux.zip` from the Releases page, unzip, and start `Bi3_Calculator.app` (macOS; first time right-click, Open; own window) or `./Bi3_Calculator` (Linux; opens in the default web browser, stop with Ctrl+C).
 
 macOS and Linux (from the source files): `./start_calculator.sh` (macOS also: double-click `Start_Calculator.command`). Needs Python 3.9 or newer; the first start installs four libraries (internet, 2 to 5 minutes, once). Tested from scratch on Ubuntu with Python 3.14 (also when the `venv` module is missing); not yet run on a Mac.
 

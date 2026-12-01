@@ -4,7 +4,7 @@
 
 If your Windows is old and lacks the Microsoft Edge WebView2 component, the program opens the calculator in your web browser instead and shows a small window with a *Stop* button.
 
-**macOS and Linux.** Download the program for your system (`Bi3_Calculator_v2.1.0_macos.zip` or `Bi3_Calculator_v2.1.0_linux.zip` from the GitHub release page), unzip it and start `Bi3_Calculator.app` (macOS: the first time right-click, then *Open*) or the file `Bi3_Calculator` (Linux: in a terminal, `./Bi3_Calculator`). On macOS the calculator opens in its own window; on Linux it opens in your default web browser, and you stop it with Ctrl+C in the terminal.
+**macOS and Linux.** Download the program for your system (`Bi3_Calculator_v2.1.1_macos.zip` or `Bi3_Calculator_v2.1.1_linux.zip` from the GitHub release page), unzip it and start `Bi3_Calculator.app` (macOS: the first time right-click, then *Open*) or the file `Bi3_Calculator` (Linux: in a terminal, `./Bi3_Calculator`). On macOS the calculator opens in its own window; on Linux it opens in your default web browser, and you stop it with Ctrl+C in the terminal.
 
 The source version (for developers) starts with `Start_Calculator.bat` (Windows), `Start_Calculator.command` (macOS, double-click) or `./start_calculator.sh` (macOS and Linux). It installs four Python libraries on the first start and needs internet for that one time; on Linux it needs Python 3.9 or newer (if the `venv` module is missing, the script fetches pip itself).
 

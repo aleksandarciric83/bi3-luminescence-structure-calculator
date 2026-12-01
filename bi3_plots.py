@@ -105,9 +105,9 @@ def make_energy_diagram(summary_df, formula, exp_ex_nm=None, exp_em_nm=None, lev
     if show_exc:
         top = max(top, e_ex + 0.9)
 
-    fig = Figure(figsize=(2.55 * n + 3.3, 5.2), dpi=130, layout="constrained")
+    fig = Figure(figsize=(2.95 * n + 3.9, 5.8), dpi=130, layout="constrained")
     ax = fig.subplots()
-    gap = 0.040 * (top + 0.3)
+    gap = 0.048 * (top + 0.3)
     hw = 0.22  # half width of a level bar
 
     for i, r in v.iterrows():
@@ -137,15 +137,16 @@ def make_energy_diagram(summary_df, formula, exp_ex_nm=None, exp_em_nm=None, lev
             for (y, txt, col, bold), yn in zip(items, ys_new):
                 if abs(yn - y) > 0.03:
                     ax.plot([x0 + hw, x0 + hw + 0.05, x0 + hw + 0.09], [y, yn, yn], color=col, linewidth=0.7, zorder=2)
-                ax.text(x0 + hw + 0.10, yn, txt, va="center", ha="left", fontsize=8.5, color=col,
+                ax.text(x0 + hw + 0.10, yn, txt, va="center", ha="left", fontsize=11, color=col,
                         fontweight="bold" if bold else "normal")
 
     ax.set_xticks(np.arange(len(v)))
-    ax.set_xticklabels(list(v["Doping Site"]), fontsize=10)
-    ax.set_xlim(-0.55, (len(v) - 1) + 1.0)
+    ax.set_xticklabels(list(v["Doping Site"]), fontsize=12.5)
+    ax.tick_params(axis="y", labelsize=12)
+    ax.set_xlim(-(hw + 0.07), (len(v) - 1) + 1.0)  # first bar close to the y axis
     ax.set_ylim(-0.3, top)
-    ax.set_ylabel("Energy above the %s ground state (eV)" % ST_G, fontsize=10)
-    ax.set_title("Bi$^{3+}$ energy levels in %s" % formula_math(formula), fontsize=11, loc="left")
+    ax.set_ylabel("Energy above the %s ground state (eV)" % ST_G, fontsize=12.5)
+    ax.set_title("Bi$^{3+}$ energy levels in %s" % formula_math(formula), fontsize=13.5, loc="left")
     ax.grid(axis="y", linestyle=":", alpha=0.5)
     for s in ("top", "right"):
         ax.spines[s].set_visible(False)
@@ -163,7 +164,7 @@ def make_energy_diagram(summary_df, formula, exp_ex_nm=None, exp_em_nm=None, lev
         level_handles["EM"] = Line2D([], [], color=C_EXP, lw=2.0, ls="--", label="Experiment: emission maximum")
     handles = [Line2D([], [], color="black", lw=2.4, label="Ground state %s" % ST_G)]
     handles += [level_handles[k] for k in LEVELS if k in shown and k in level_handles]
-    fig.legend(handles=handles, loc="outside right upper", frameon=False, fontsize=8.5)
+    fig.legend(handles=handles, loc="outside right upper", frameon=False, fontsize=11)
     return fig
 
 

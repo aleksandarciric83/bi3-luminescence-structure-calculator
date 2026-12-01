@@ -27,7 +27,7 @@ import bi3_format as fmt
 import bi3_plots as plots
 import bi3_validate as validate
 
-__version__ = "2.1.0"
+__version__ = "2.1.1"
 HERE = Path(__file__).resolve().parent
 VIABLE_RULE = export.VIABLE_RULE
 
